@@ -410,7 +410,7 @@ def test_external_csv_short_row_is_invalid(tmp_path):
 
     path = make_external(
         tmp_path / "form.xlsx",
-        csv_text="name,label,region\\na,Alpha\\n",
+        csv_text="name,label,region\na,Alpha\n",
     )
     external = load(path).questions["region"].external_choices
     assert external.status == "invalid"
