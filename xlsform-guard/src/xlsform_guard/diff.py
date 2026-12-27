@@ -48,6 +48,13 @@ def compare(old, new):
         if before.type != after.type:
             level = "review" if after.type == "text" and not before.type.startswith("begin") else "breaking"
             add(level, "type-changed", path, f"type changed from '{before.type}' to '{after.type}'")
+        if before.list_name != after.list_name and (before.list_name or after.list_name):
+            add(
+                "review",
+                "choice-list-changed",
+                path,
+                f"choice list changed from '{before.list_name}' to '{after.list_name}'",
+            )
         if before.list_name and after.list_name:
             was = old.choices.get(before.list_name, {})
             now = new.choices.get(after.list_name, {})
