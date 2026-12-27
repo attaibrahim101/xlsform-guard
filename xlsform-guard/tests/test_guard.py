@@ -390,3 +390,16 @@ def test_external_csv_rejects_duplicate_file_in_root_and_media(tmp_path):
     (media / "choices.csv").write_text("name,label\na,A\n", encoding="utf-8")
     form = load(path)
     assert form.questions["region"].external_choices.status == "invalid"
+
+
+def test_non_csv_external_choice_file_is_explicitly_unsupported(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(
+        tmp_path / "form.xlsx",
+        csv_name="choices.xml",
+        csv_text="<root />",
+    )
+    external = load(path).questions["region"].external_choices
+    assert external.status == "unsupported"
+    assert "only CSV files are compared" in external.reason
