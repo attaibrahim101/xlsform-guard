@@ -107,7 +107,7 @@ def _external_columns(parameters):
     return columns, ""
 
 
-def _load_external_choices(workbook_path, filename, parameters):
+def _load_external_choices(workbook_path, filename, parameters, question_type):
     columns, parameter_error = _external_columns(parameters)
     dataset = ExternalChoices(
         filename=filename,
@@ -193,6 +193,14 @@ def _load_external_choices(workbook_path, filename, parameters):
                     raise ValueError(f"CSV row {number} has an empty '{columns['label']}' label")
                 if value in records:
                     raise ValueError(f"CSV contains duplicate choice value '{value}'")
+                if (
+                    question_type == "select_multiple_from_file"
+                    and any(character.isspace() for character in value)
+                ):
+                    raise ValueError(
+                        f"CSV choice value '{value}' contains whitespace, which is not supported "
+                        "for select_multiple_from_file"
+                    )
                 records[value] = record
                 order.append(value)
         dataset.status = "ok"
@@ -258,7 +266,7 @@ def _build(book, workbook_path):
             )},
             external_file=external_file,
             external_choices=(
-                _load_external_choices(workbook_path, external_file, row.get("parameters", ""))
+                _load_external_choices(workbook_path, external_file, row.get("parameters", ""), kind)
                 if external_file else None
             ),
         )
