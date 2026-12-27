@@ -92,7 +92,7 @@ def _external_columns(parameters):
     columns = {"value": "name", "label": "label"}
     if not parameters:
         return columns, ""
-    tokens = re.split(r"[,\\s]+", parameters.strip())
+    tokens = re.split(r"[,\s]+", parameters.strip())
     for item in tokens:
         if not item:
             continue
