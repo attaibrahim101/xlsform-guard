@@ -9,9 +9,9 @@
 
 ## Next
 
-1. Compare external choice CSV files safely, with explicit file-reference rules.
-2. Add regression fixtures based on synthetic ODK and KoboToolbox forms.
-3. Verify each compatibility rule against current ODK Central and KoboToolbox documentation.
+1. Expand adversarial CSV regression coverage, including malformed row widths, symlink escapes and resource limits.
+2. Verify each compatibility rule against current ODK Central and KoboToolbox documentation.
+3. Add realistic synthetic ODK and KoboToolbox examples.
 4. Package as a GitHub Action.
 5. Publish to PyPI after compatibility and security review.
 6. Add user-facing examples and a documented support policy.
