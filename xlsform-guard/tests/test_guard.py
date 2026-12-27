@@ -205,7 +205,14 @@ def test_same_choice_list_still_detects_choice_changes(tmp_path, capsys):
     assert any(change["code"] == "choice-added" for change in changes)
 
 
-def make_external(path, csv_name="choices.csv", parameters="", csv_text=None, question_type="select_one_from_file", version="1"):
+def make_external(
+    path,
+    csv_name="choices.csv",
+    parameters="",
+    csv_text=None,
+    question_type="select_one_from_file",
+    version="1",
+):
     from pathlib import Path
 
     path = Path(path)
