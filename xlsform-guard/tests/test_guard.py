@@ -418,6 +418,48 @@ def test_external_csv_short_row_is_invalid(tmp_path):
 
 
 
+
+@pytest.mark.parametrize(
+    ("old_parameters", "new_parameters", "old_csv", "new_csv"),
+    [
+        (
+            "value=code,label=title",
+            "value=id,label=description",
+            "code,title\\n01,North\\n02,South\\n",
+            "id,description\\n01,North\\n03,East\\n",
+        ),
+        (
+            "value=code,label=title",
+            "value=code,label=display",
+            "code,title\\n01,North\\n",
+            "code,display\\n01,North\\n",
+        ),
+    ],
+)
+def test_external_csv_mapping_change_skips_row_level_comparison(
+    tmp_path, capsys, old_parameters, new_parameters, old_csv, new_csv
+):
+    old = make_external(
+        tmp_path / "old" / "form.xlsx",
+        parameters=old_parameters,
+        csv_text=old_csv,
+    )
+    new = make_external(
+        tmp_path / "new" / "form.xlsx",
+        parameters=new_parameters,
+        csv_text=new_csv,
+        version="2",
+    )
+
+    code = main([old, new, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    codes = {change["code"] for change in changes}
+
+    assert code == 0
+    assert codes == {"external-choice-columns-changed"}
+    assert not any(change["level"] == "breaking" for change in changes)
+
+
 def test_external_select_without_filename_is_invalid(tmp_path):
     from xlsform_guard.form import load
 
