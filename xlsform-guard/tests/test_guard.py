@@ -16,11 +16,11 @@ def make(path, survey=SURVEY, choices=CHOICES, version="1", form_id="demo", meta
     book = Workbook()
     sheet = book.active
     sheet.title = "survey"
-    sheet.append(("type", "name", "label", "required", "choice_filter", "appearance", "repeat_count"))
+    sheet.append(("type", "name", "label", "required", "choice_filter", "appearance", "repeat_count", "save_to"))
     for row in survey:
         values = list(row) + [""] * (4 - len(row))
         values.extend(metadata.get(values[1], {}).get(key, "")
-                      for key in ("choice_filter", "appearance", "repeat_count"))
+                      for key in ("choice_filter", "appearance", "repeat_count", "save_to"))
         sheet.append(values)
     sheet = book.create_sheet("choices")
     sheet.append(("list_name", "name", "label"))
@@ -137,3 +137,18 @@ def test_unchanged_metadata_does_not_create_change(tmp_path, capsys):
     found = {(c["level"], c["code"]) for c in json.loads(capsys.readouterr().out)}
     assert code == 0
     assert found == set()
+
+
+
+def test_entity_save_to_mapping_change_is_reviewed(tmp_path, capsys):
+    old = {"seen": {"save_to": "child_seen"}}
+    new = {"seen": {"save_to": "vaccination_seen"}}
+    args = [
+        make(tmp_path / "a.xlsx", metadata=old),
+        make(tmp_path / "b.xlsx", metadata=new, version="2"),
+    ]
+    code = main([*args, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert any(change["level"] == "review" and change["code"] == "save-to-changed"
+               for change in changes)
