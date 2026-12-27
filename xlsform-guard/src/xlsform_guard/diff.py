@@ -1,4 +1,4 @@
-""""Classify the differences between two forms by their effect on data."""
+"""Classify the differences between two forms by their effect on data."""
 from dataclasses import dataclass
 
 LEVELS = ("safe", "review", "breaking")
@@ -10,6 +10,56 @@ class Change:
     code: str
     path: str
     message: str
+
+
+def _compare_external_choices(before, after, path, add):
+    old = before.external_choices
+    new = after.external_choices
+    if before.external_file != after.external_file:
+        add(
+            "review", "external-choice-file-changed", path,
+            f"external choice file changed from '{before.external_file}' to '{after.external_file}'",
+        )
+        return
+    if old is None or new is None:
+        add("review", "external-choice-unavailable", path,
+            "external choice data could not be compared")
+        return
+    if old.status != "ok" or new.status != "ok":
+        if old.status != new.status or old.reason != new.reason:
+            add(
+                "review", "external-choice-unavailable", path,
+                f"external choice CSV status changed from '{old.status}' to '{new.status}'",
+            )
+        elif old.status != "ok":
+            add(
+                "review", "external-choice-unavailable", path,
+                f"external choice CSV could not be compared: {new.reason or old.reason}",
+            )
+        return
+    if (old.value_column, old.label_column) != (new.value_column, new.label_column):
+        add("review", "external-choice-columns-changed", path,
+            "external choice value or label column mapping changed")
+    for value, old_row in old.rows.items():
+        new_row = new.rows.get(value)
+        if new_row is None:
+            add("breaking", "external-choice-removed", path,
+                f"external choice '{value}' removed from '{before.external_file}'")
+        elif old_row != new_row:
+            code = (
+                "external-choice-relabelled"
+                if old_row.get(old.label_column) != new_row.get(new.label_column)
+                else "external-choice-row-changed"
+            )
+            add("review", code, path,
+                f"external choice '{value}' changed in '{before.external_file}'")
+    for value in new.rows:
+        if value not in old.rows:
+            add("safe", "external-choice-added", path,
+                f"external choice '{value}' added to '{after.external_file}'")
+    if old.order != new.order and set(old.rows) == set(new.rows):
+        add("review", "external-choice-order-changed", path,
+            f"choice order changed in '{after.external_file}'")
 
 
 def compare(old, new):
@@ -50,12 +100,12 @@ def compare(old, new):
             add(level, "type-changed", path, f"type changed from '{before.type}' to '{after.type}'")
         if before.list_name != after.list_name and (before.list_name or after.list_name):
             add(
-                "review",
-                "choice-list-changed",
-                path,
+                "review", "choice-list-changed", path,
                 f"choice list changed from '{before.list_name}' to '{after.list_name}'",
             )
-        if before.list_name and after.list_name and before.list_name == after.list_name:
+        if before.external_file or after.external_file:
+            _compare_external_choices(before, after, path, add)
+        elif before.list_name and after.list_name and before.list_name == after.list_name:
             was = old.choices.get(before.list_name, {})
             now = new.choices.get(after.list_name, {})
             for value in was:
