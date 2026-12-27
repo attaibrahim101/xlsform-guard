@@ -11,13 +11,17 @@ SURVEY = [("text", "cname", "Child name", ""), ("integer", "age", "Age", "yes"),
 CHOICES = [("yn", "yes", "Yes"), ("yn", "no", "No")]
 
 
-def make(path, survey=SURVEY, choices=CHOICES, version="1", form_id="demo"):
+def make(path, survey=SURVEY, choices=CHOICES, version="1", form_id="demo", metadata=None):
+    metadata = metadata or {}
     book = Workbook()
     sheet = book.active
     sheet.title = "survey"
-    sheet.append(("type", "name", "label", "required"))
+    sheet.append(("type", "name", "label", "required", "choice_filter", "appearance", "repeat_count"))
     for row in survey:
-        sheet.append(row)
+        values = list(row) + [""] * (4 - len(row))
+        values.extend(metadata.get(values[1], {}).get(key, "")
+                      for key in ("choice_filter", "appearance", "repeat_count"))
+        sheet.append(values)
     sheet = book.create_sheet("choices")
     sheet.append(("list_name", "name", "label"))
     for row in choices:
@@ -100,3 +104,31 @@ def test_blank_version_unchanged_is_flagged(tmp_path, capsys):
     b = make(tmp_path / "b.xlsx", survey=SURVEY[1:], version="")
     main([a, b])
     assert "form changed but version" in capsys.readouterr().out
+
+
+
+@pytest.mark.parametrize(("column", "old_value", "new_value", "code"), [
+    ("choice_filter", "region = 'north'", "region = 'south'", "choice-filter-changed"),
+    ("appearance", "minimal", "horizontal", "appearance-changed"),
+    ("repeat_count", "3", "5", "repeat-count-changed"),
+])
+def test_data_relevant_metadata_changes_are_reviewed(tmp_path, capsys, column, old_value, new_value, code):
+    before = {column: old_value}
+    after = {column: new_value}
+    args = [
+        make(tmp_path / "a.xlsx", metadata={"seen": before}),
+        make(tmp_path / "b.xlsx", metadata={"seen": after}, version="2"),
+    ]
+    result = main([*args, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    assert result == 0
+    assert any(change["level"] == "review" and change["code"] == code
+               for change in changes)
+
+
+def test_unchanged_metadata_does_not_create_change(tmp_path, capsys):
+    metadata = {"seen": {"choice_filter": "region = 'north'", "appearance": "minimal",
+                         "repeat_count": "3"}}
+    code, found = run(tmp_path, capsys, metadata=metadata)
+    assert code == 0
+    assert found == set()
