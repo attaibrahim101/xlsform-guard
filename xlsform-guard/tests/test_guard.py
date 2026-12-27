@@ -478,3 +478,38 @@ def test_external_select_without_filename_is_invalid(tmp_path):
     assert external is not None
     assert external.status == "invalid"
     assert "must be a filename" in external.reason
+
+def test_external_csv_symlink_cannot_escape_workbook_directory(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(tmp_path / "form" / "form.xlsx", csv_text=None)
+    workbook_dir = tmp_path / "form"
+    outside = tmp_path / "outside.csv"
+    outside.write_text("name,label\\na,A\\n", encoding="utf-8")
+    link = workbook_dir / "choices.csv"
+    try:
+        link.symlink_to(outside)
+    except (NotImplementedError, OSError) as error:
+        pytest.skip(f"symlinks are unavailable: {error}")
+
+    external = load(path).questions["region"].external_choices
+    assert external.status == "invalid"
+    assert "outside an allowed form directory" in external.reason
+
+
+def test_external_csv_media_directory_symlink_cannot_escape(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(tmp_path / "form" / "form.xlsx", csv_text=None)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "choices.csv").write_text("name,label\\na,A\\n", encoding="utf-8")
+    try:
+        (tmp_path / "form" / "media").symlink_to(outside, target_is_directory=True)
+    except (NotImplementedError, OSError) as error:
+        pytest.skip(f"directory symlinks are unavailable: {error}")
+
+    external = load(path).questions["region"].external_choices
+    assert external.status == "invalid"
+    assert "media directory resolves outside" in external.reason
+
