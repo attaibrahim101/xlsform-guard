@@ -37,7 +37,7 @@ Exit codes: `0` pass, `1` changes at or above `--fail-on`, `2` a file could not 
 ## Limits
 
 - `.xlsx` only, not `.xls`.
-- External choice CSV/XML files are not compared. Changes to `choice_filter`, `appearance`, `repeat_count` and Entity `save_to` mappings are flagged for review, not automatically classified as safe or breaking.
+- External choice CSV files are compared for `select_one_from_file` and `select_multiple_from_file`. Only CSV is supported in this release. GeoJSON and XML external datasets are explicitly reported as unsupported and are not compared.\n- CSV files are resolved beside the XLSForm or in its `media/` directory. If the same filename exists in both locations, the file is treated as ambiguous and flagged for review.\n- CSV defaults are `name` for choice values and `label` for labels. The survey `parameters` column can override these with `value=column,label=column`.\n- Removed external choice values are breaking. Added values, relabelled choices, row-property changes, ordering changes, missing files and unsupported or invalid datasets are flagged for review.\n- Changes to `choice_filter`, `appearance`, `repeat_count` and Entity `save_to` mappings are flagged for review, not automatically classified as safe or breaking.
 - Rename detection is a guess based on matching label and type.
 - It does not validate XLSForm syntax. Use pyxform for that.
 - The rules follow ODK behaviour. Check other platforms, such as KoboToolbox, before relying on them.
