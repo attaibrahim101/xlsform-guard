@@ -331,3 +331,53 @@ def test_external_csv_empty_label_is_invalid(tmp_path):
     path = make_external(tmp_path / "form.xlsx", csv_text="name,label\na,\n")
     form = load(path)
     assert form.questions["region"].external_choices.status == "invalid"
+
+
+def test_external_csv_in_media_directory_is_loaded(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(tmp_path / "form.xlsx", csv_text=None)
+    media = tmp_path / "media"
+    media.mkdir()
+    (media / "choices.csv").write_text("name,label\na,A\n", encoding="utf-8")
+    form = load(path)
+    assert form.questions["region"].external_choices.status == "ok"
+    assert list(form.questions["region"].external_choices.rows) == ["a"]
+
+
+def test_external_csv_duplicate_headers_are_invalid(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(
+        tmp_path / "form.xlsx",
+        csv_text="name,label,label\na,A,Another A\n",
+    )
+    form = load(path)
+    assert form.questions["region"].external_choices.status == "invalid"
+
+
+def test_external_csv_extra_column_change_is_review(tmp_path, capsys):
+    old = make_external(
+        tmp_path / "old" / "form.xlsx",
+        csv_text="name,label,region\na,Alpha,north\n",
+    )
+    new = make_external(
+        tmp_path / "new" / "form.xlsx",
+        csv_text="name,label,region\na,Alpha,south\n",
+    )
+    code = main([old, new, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert any(change["code"] == "external-choice-row-changed" for change in changes)
+    assert not any(change["level"] == "breaking" for change in changes)
+
+
+def test_external_csv_rejects_duplicate_file_in_root_and_media(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(tmp_path / "form.xlsx", csv_text="name,label\na,A\n")
+    media = tmp_path / "media"
+    media.mkdir()
+    (media / "choices.csv").write_text("name,label\na,A\n", encoding="utf-8")
+    form = load(path)
+    assert form.questions["region"].external_choices.status == "invalid"
