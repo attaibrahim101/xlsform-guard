@@ -78,9 +78,9 @@ def _rows(book, sheet):
 
 def _parse_type(raw):
     """Return (type, list name or external filename), folding XLSForm spelling variants."""
-    text = re.sub(r"\\s+", " ", raw.strip())
-    text = re.sub(r"^(begin|end) (group|repeat)$", r"\\1_\\2", text, flags=re.I)
-    text = re.sub(r"^select (one|multiple)( from)? ", r"select_\\1 ", text, flags=re.I)
+    text = re.sub(r"\s+", " ", raw.strip())
+    text = re.sub(r"^(begin|end) (group|repeat)$", r"\1_\2", text, flags=re.I)
+    text = re.sub(r"^select (one|multiple)( from)? ", r"select_\1 ", text, flags=re.I)
     head, _, rest = text.partition(" ")
     head = ALIASES.get(head.lower(), head.lower())
     if head.startswith(("select_", "rank")):
@@ -117,7 +117,7 @@ def _load_external_choices(workbook_path, filename, parameters):
 
     # XLSForm external media references are filenames. Do not follow paths
     # outside the directory containing the workbook.
-    if not filename or Path(filename).name != filename or "/" in filename or "\\\\" in filename:
+    if not filename or Path(filename).name != filename or "/" in filename or "\\" in filename:
         dataset.status = "invalid"
         dataset.reason = "external CSV reference must be a filename in the workbook directory"
         return dataset
