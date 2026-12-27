@@ -92,13 +92,15 @@ def _external_columns(parameters):
     columns = {"value": "name", "label": "label"}
     if not parameters:
         return columns, ""
-    for item in parameters.split(","):
-        key, separator, value = item.strip().partition("=")
-        key, value = key.strip().lower(), value.strip()
+    tokens = re.split(r"[,\\s]+", parameters.strip())
+    for item in tokens:
+        if not item:
+            continue
+        key, separator, value = item.partition("=")
         if not separator or not key or not value:
-            return columns, f"malformed external-choice parameter '{item.strip()}'"
-        if key in columns:
-            columns[key] = value
+            return columns, f"malformed external-choice parameter '{item}'"
+        if key.lower() in columns:
+            columns[key.lower()] = value
     if columns["value"] == columns["label"]:
         return columns, "value and label parameters refer to the same CSV column"
     return columns, ""
