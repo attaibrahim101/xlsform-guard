@@ -1,4 +1,4 @@
-"""Classify the differences between two forms by their effect on data."""
+""""Classify the differences between two forms by their effect on data."""
 from dataclasses import dataclass
 
 LEVELS = ("safe", "review", "breaking")
@@ -55,7 +55,7 @@ def compare(old, new):
                 path,
                 f"choice list changed from '{before.list_name}' to '{after.list_name}'",
             )
-        if before.list_name and after.list_name:
+        if before.list_name and after.list_name and before.list_name == after.list_name:
             was = old.choices.get(before.list_name, {})
             now = new.choices.get(after.list_name, {})
             for value in was:
