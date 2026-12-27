@@ -126,15 +126,30 @@ def _load_external_choices(workbook_path, filename, parameters):
         return dataset
 
     workbook_dir = Path(workbook_path).resolve().parent
-    csv_path = (workbook_dir / filename).resolve()
-    if csv_path.parent != workbook_dir:
+    media_dir = workbook_dir / "media"
+    media_root = media_dir.resolve()
+    if media_root.parent != workbook_dir:
         dataset.status = "invalid"
-        dataset.reason = "external CSV reference resolves outside the workbook directory"
+        dataset.reason = "media directory resolves outside the workbook directory"
         return dataset
-    if not csv_path.is_file():
+    candidates = [
+        (workbook_dir / filename).resolve(),
+        (media_root / filename).resolve(),
+    ]
+    if any(candidate.parent not in (workbook_dir, media_root) for candidate in candidates):
+        dataset.status = "invalid"
+        dataset.reason = "external CSV reference resolves outside an allowed form directory"
+        return dataset
+    existing = [candidate for candidate in candidates if candidate.is_file()]
+    if len(existing) > 1:
+        dataset.status = "invalid"
+        dataset.reason = "external CSV file exists in both the workbook and media directories"
+        return dataset
+    if not existing:
         dataset.status = "missing"
-        dataset.reason = "referenced CSV file was not found beside the XLSForm"
+        dataset.reason = "referenced CSV file was not found beside the XLSForm or in its media directory"
         return dataset
+    csv_path = existing[0]
     try:
         if csv_path.stat().st_size > MAX_EXTERNAL_BYTES:
             dataset.status = "invalid"
