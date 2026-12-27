@@ -18,12 +18,12 @@ def make(path, survey=SURVEY, choices=CHOICES, version="1", form_id="demo", meta
     sheet.title = "survey"
     sheet.append((
         "type", "name", "label", "required",
-        "choice_filter", "appearance", "repeat_count", "save_to",
+        "choice_filter", "appearance", "repeat_count", "save_to", "parameters",
     ))
     for row in survey:
         values = list(row) + [""] * (4 - len(row))
         values.extend(metadata.get(values[1], {}).get(key, "")
-                      for key in ("choice_filter", "appearance", "repeat_count", "save_to"))
+                      for key in ("choice_filter", "appearance", "repeat_count", "save_to", "parameters"))
         sheet.append(values)
     sheet = book.create_sheet("choices")
     sheet.append(("list_name", "name", "label"))
@@ -203,3 +203,131 @@ def test_same_choice_list_still_detects_choice_changes(tmp_path, capsys):
     assert code == 1
     assert any(change["code"] == "choice-removed" for change in changes)
     assert any(change["code"] == "choice-added" for change in changes)
+
+
+def make_external(path, csv_name="choices.csv", parameters="", csv_text=None, question_type="select_one_from_file"):
+    from pathlib import Path
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    survey = [
+        ("text", "cname", "Child name", ""),
+        (f"{question_type} {csv_name}", "region", "Region", ""),
+    ]
+    metadata = {"region": {"parameters": parameters}}
+    make(path, survey=survey, metadata=metadata, version="1")
+    if csv_text is not None:
+        (path.parent / csv_name).write_text(csv_text, encoding="utf-8")
+    return str(path)
+
+
+def test_external_csv_choices_are_loaded_and_compared(tmp_path, capsys):
+    old = make_external(
+        tmp_path / "old" / "form.xlsx",
+        csv_text="name,label\nnorth,North\nsouth,South\n",
+    )
+    new = make_external(
+        tmp_path / "new" / "form.xlsx",
+        csv_text="name,label\nnorth,Northern region\neast,East\n",
+    )
+    code = main([old, new, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    codes = {change["code"] for change in changes}
+    assert code == 1
+    assert "external-choice-removed" in codes
+    assert "external-choice-relabelled" in codes
+    assert "external-choice-added" in codes
+
+
+def test_external_csv_missing_file_is_review(tmp_path, capsys):
+    old = make_external(tmp_path / "old" / "form.xlsx", csv_text="name,label\na,A\n")
+    new = make_external(tmp_path / "new" / "form.xlsx", csv_text=None)
+    code = main([old, new, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert any(change["code"] == "external-choice-unavailable" for change in changes)
+
+
+def test_external_csv_invalid_duplicate_values_are_review(tmp_path, capsys):
+    old = make_external(
+        tmp_path / "old" / "form.xlsx",
+        csv_text="name,label\na,A\na,Another A\n",
+    )
+    new = make_external(
+        tmp_path / "new" / "form.xlsx",
+        csv_text="name,label\na,A\n",
+    )
+    code = main([old, new, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert any(change["code"] == "external-choice-unavailable" for change in changes)
+
+
+def test_external_csv_custom_value_label_columns_and_parameters(tmp_path, capsys):
+    old = make_external(
+        tmp_path / "old" / "form.xlsx",
+        parameters="value=code label=title search=region",
+        csv_text="code,title,region\n01,North,1\n02,South,2\n",
+    )
+    new = make_external(
+        tmp_path / "new" / "form.xlsx",
+        parameters="value=code label=title search=region",
+        csv_text="code,title,region\n01,North,1\n02,South,2\n",
+    )
+    code = main([old, new, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert changes == []
+
+
+def test_external_csv_path_traversal_is_review(tmp_path, capsys):
+    old = make_external(tmp_path / "old" / "form.xlsx", csv_name="../outside.csv")
+    new = make_external(tmp_path / "new" / "form.xlsx", csv_name="../outside.csv")
+    code = main([old, new, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert any(change["code"] == "external-choice-unavailable" for change in changes)
+
+
+def test_external_csv_label_changes_are_review_not_breaking(tmp_path, capsys):
+    old = make_external(tmp_path / "old" / "form.xlsx", csv_text="name,label\na,Alpha\n")
+    new = make_external(tmp_path / "new" / "form.xlsx", csv_text="name,label\na,Changed Alpha\n")
+    code = main([old, new, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert any(change["code"] == "external-choice-relabelled" for change in changes)
+    assert not any(change["level"] == "breaking" and "external-choice" in change["code"]
+                   for change in changes)
+
+
+def test_external_select_multiple_from_file_is_recognized(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(
+        tmp_path / "form.xlsx",
+        question_type="select_multiple_from_file",
+        csv_text="name,label\na,A\n",
+    )
+    form = load(path)
+    assert form.questions["region"].external_file == "choices.csv"
+    assert form.questions["region"].external_choices.status == "ok"
+
+
+def test_external_csv_parameter_value_and_label_columns_must_exist(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(
+        tmp_path / "form.xlsx",
+        parameters="value=code label=title",
+        csv_text="code,caption\n01,North\n",
+    )
+    form = load(path)
+    assert form.questions["region"].external_choices.status == "invalid"
+
+
+def test_external_csv_empty_label_is_invalid(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(tmp_path / "form.xlsx", csv_text="name,label\na,\n")
+    form = load(path)
+    assert form.questions["region"].external_choices.status == "invalid"
