@@ -16,7 +16,10 @@ def make(path, survey=SURVEY, choices=CHOICES, version="1", form_id="demo", meta
     book = Workbook()
     sheet = book.active
     sheet.title = "survey"
-    sheet.append(("type", "name", "label", "required", "choice_filter", "appearance", "repeat_count", "save_to"))
+    sheet.append((
+        "type", "name", "label", "required",
+        "choice_filter", "appearance", "repeat_count", "save_to",
+    ))
     for row in survey:
         values = list(row) + [""] * (4 - len(row))
         values.extend(metadata.get(values[1], {}).get(key, "")
@@ -106,7 +109,6 @@ def test_blank_version_unchanged_is_flagged(tmp_path, capsys):
     assert "form changed but version" in capsys.readouterr().out
 
 
-
 @pytest.mark.parametrize(("column", "old_value", "new_value", "code"), [
     ("choice_filter", "region = 'north'", "region = 'south'", "choice-filter-changed"),
     ("appearance", "minimal", "horizontal", "appearance-changed"),
@@ -137,7 +139,6 @@ def test_unchanged_metadata_does_not_create_change(tmp_path, capsys):
     found = {(c["level"], c["code"]) for c in json.loads(capsys.readouterr().out)}
     assert code == 0
     assert found == set()
-
 
 
 def test_entity_save_to_mapping_change_is_reviewed(tmp_path, capsys):
