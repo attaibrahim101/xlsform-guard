@@ -118,6 +118,13 @@ def _load_external_choices(workbook_path, filename, parameters, question_type):
     )
     if parameter_error:
         return dataset
+    if Path(filename).suffix.lower() != ".csv":
+        dataset.status = "unsupported"
+        dataset.reason = (
+            f"external choice format '{Path(filename).suffix or 'unknown'}' is unsupported; "
+            "only CSV files are compared"
+        )
+        return dataset
 
     # XLSForm external media references are filenames. Do not follow paths
     # outside the directory containing the workbook.
