@@ -63,6 +63,20 @@ def test_choices(tmp_path, capsys):
     assert found == {("breaking", "choice-removed"), ("safe", "choice-added")}
 
 
+def test_choice_list_change_is_reviewed_even_when_values_match(tmp_path, capsys):
+    survey = [*SURVEY[:2], ("select one yn_alt", "seen", "Seen?", "")]
+    choices = [*CHOICES, ("yn_alt", "yes", "Yes"), ("yn_alt", "no", "No")]
+    args = [
+        make(tmp_path / "a.xlsx", choices=choices),
+        make(tmp_path / "b.xlsx", survey=survey, choices=choices, version="2"),
+    ]
+    code = main([*args, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert any(change["level"] == "review" and change["code"] == "choice-list-changed"
+               for change in changes)
+
+
 def test_safe_addition_and_thresholds(tmp_path, capsys):
     survey = [*SURVEY, ("text", "note", "Note", "")]
     assert run(tmp_path, capsys, survey=survey, version="2")[0] == 0
@@ -114,7 +128,9 @@ def test_blank_version_unchanged_is_flagged(tmp_path, capsys):
     ("appearance", "minimal", "horizontal", "appearance-changed"),
     ("repeat_count", "3", "5", "repeat-count-changed"),
 ])
-def test_data_relevant_metadata_changes_are_reviewed(tmp_path, capsys, column, old_value, new_value, code):
+def test_data_relevant_metadata_changes_are_reviewed(
+    tmp_path, capsys, column, old_value, new_value, code
+):
     before = {column: old_value}
     after = {column: new_value}
     args = [
