@@ -425,14 +425,14 @@ def test_external_csv_short_row_is_invalid(tmp_path):
         (
             "value=code,label=title",
             "value=id,label=description",
-            "code,title\\n01,North\\n02,South\\n",
-            "id,description\\n01,North\\n03,East\\n",
+            "code,title\n01,North\n02,South\n",
+            "id,description\n01,North\n03,East\n",
         ),
         (
             "value=code,label=title",
             "value=code,label=display",
-            "code,title\\n01,North\\n",
-            "code,display\\n01,North\\n",
+            "code,title\n01,North\n",
+            "code,display\n01,North\n",
         ),
     ],
 )
@@ -456,7 +456,13 @@ def test_external_csv_mapping_change_skips_row_level_comparison(
     codes = {change["code"] for change in changes}
 
     assert code == 0
-    assert codes == {"external-choice-columns-changed"}
+    assert "external-choice-columns-changed" in codes
+    # The survey parameters also changed, so the generic metadata warning is valid.
+    assert "parameters-changed" in codes
+    assert "external-choice-unavailable" not in codes
+    assert not any(code.startswith("external-choice-") and code not in {
+        "external-choice-columns-changed"
+    } for code in codes)
     assert not any(change["level"] == "breaking" for change in changes)
 
 
