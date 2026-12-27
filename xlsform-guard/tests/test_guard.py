@@ -403,3 +403,15 @@ def test_non_csv_external_choice_file_is_explicitly_unsupported(tmp_path):
     external = load(path).questions["region"].external_choices
     assert external.status == "unsupported"
     assert "only CSV files are compared" in external.reason
+
+
+def test_external_csv_short_row_is_invalid(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(
+        tmp_path / "form.xlsx",
+        csv_text="name,label,region\\na,Alpha\\n",
+    )
+    external = load(path).questions["region"].external_choices
+    assert external.status == "invalid"
+    assert "fewer values than the header" in external.reason
