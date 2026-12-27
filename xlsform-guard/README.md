@@ -38,7 +38,7 @@ Exit codes: `0` pass, `1` changes at or above `--fail-on`, `2` a file could not 
 
 - `.xlsx` only, not `.xls`.
 - Choices held in external CSV/XML files are not compared.
-- Entity (`save_to`) columns and external choice CSV/XML files are not compared. Changes to `choice_filter`, `appearance` and `repeat_count` are flagged for review, not automatically classified as safe or breaking.
+- External choice CSV/XML files are not compared. Changes to `choice_filter`, `appearance`, `repeat_count` and Entity `save_to` mappings are flagged for review, not automatically classified as safe or breaking.
 - Rename detection is a guess based on matching label and type.
 - It does not validate XLSForm syntax. Use pyxform for that.
 - The rules follow ODK behaviour. Check other platforms, such as KoboToolbox, before relying on them.
