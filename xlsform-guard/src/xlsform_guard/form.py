@@ -118,6 +118,13 @@ def _load_external_choices(workbook_path, filename, parameters, question_type):
     )
     if parameter_error:
         return dataset
+    # Validate the reference before inspecting its format. An empty or unsafe
+    # filename is invalid, not an unsupported external dataset.
+    if not filename or Path(filename).name != filename or "/" in filename or "\\" in filename:
+        dataset.status = "invalid"
+        dataset.reason = "external CSV reference must be a filename in the workbook directory"
+        return dataset
+
     if Path(filename).suffix.lower() != ".csv":
         dataset.status = "unsupported"
         dataset.reason = (
@@ -128,11 +135,6 @@ def _load_external_choices(workbook_path, filename, parameters, question_type):
 
     # XLSForm external media references are filenames. Do not follow paths
     # outside the directory containing the workbook.
-    if not filename or Path(filename).name != filename or "/" in filename or "\\" in filename:
-        dataset.status = "invalid"
-        dataset.reason = "external CSV reference must be a filename in the workbook directory"
-        return dataset
-
     workbook_dir = Path(workbook_path).resolve().parent
     media_dir = workbook_dir / "media"
     media_root = media_dir.resolve()
@@ -276,7 +278,7 @@ def _build(book, workbook_path):
             external_file=external_file,
             external_choices=(
                 _load_external_choices(workbook_path, external_file, row.get("parameters", ""), kind)
-                if external_file else None
+                if kind in EXTERNAL_SELECT_TYPES else None
             ),
         )
         if kind in ("begin_group", "begin_repeat"):
