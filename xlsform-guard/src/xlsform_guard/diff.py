@@ -55,9 +55,9 @@ def _compare_external_choices(before, after, path, add):
                 f"external choice '{value}' changed in '{before.external_file}'")
     for value in new.rows:
         if value not in old.rows:
-            add("safe", "external-choice-added", path,
+            add("review", "external-choice-added", path,
                 f"external choice '{value}' added to '{after.external_file}'")
-    if old.order != new.order and set(old.rows) == set(new.rows):
+    if old.order != new.order:
         add("review", "external-choice-order-changed", path,
             f"choice order changed in '{after.external_file}'")
 
