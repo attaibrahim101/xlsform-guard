@@ -40,6 +40,10 @@ def _compare_external_choices(before, after, path, add):
     if (old.value_column, old.label_column) != (new.value_column, new.label_column):
         add("review", "external-choice-columns-changed", path,
             "external choice value or label column mapping changed")
+        # The two datasets no longer share the same interpretation of their
+        # value/label fields. Comparing their rows could create false removals,
+        # additions, or relabels, so stop after flagging the mapping change.
+        return
     for value, old_row in old.rows.items():
         new_row = new.rows.get(value)
         if new_row is None:
