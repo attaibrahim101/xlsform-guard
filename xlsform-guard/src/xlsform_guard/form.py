@@ -184,6 +184,8 @@ def _load_external_choices(workbook_path, filename, parameters, question_type):
                     raise ValueError(f"CSV file has more than {MAX_EXTERNAL_ROWS} data rows")
                 if None in row:
                     raise ValueError(f"CSV row {number} has more values than the header")
+                if any(value is None for value in row.values()):
+                    raise ValueError(f"CSV row {number} has fewer values than the header")
                 record = {
                     unicodedata.normalize("NFC", key.strip()): (
                         unicodedata.normalize("NFC", value) if value is not None else ""
