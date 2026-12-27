@@ -1,0 +1,102 @@
+import json
+
+import pytest
+from openpyxl import Workbook
+
+from xlsform_guard.cli import main
+from xlsform_guard.form import FormError, load
+
+SURVEY = [("text", "cname", "Child name", ""), ("integer", "age", "Age", "yes"),
+          ("select one yn", "seen", "Seen?", "")]
+CHOICES = [("yn", "yes", "Yes"), ("yn", "no", "No")]
+
+
+def make(path, survey=SURVEY, choices=CHOICES, version="1", form_id="demo"):
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "survey"
+    sheet.append(("type", "name", "label", "required"))
+    for row in survey:
+        sheet.append(row)
+    sheet = book.create_sheet("choices")
+    sheet.append(("list_name", "name", "label"))
+    for row in choices:
+        sheet.append(row)
+    sheet = book.create_sheet("settings")
+    sheet.append(("form_id", "version"))
+    sheet.append((form_id, version))
+    book.save(path)
+    return str(path)
+
+
+def run(tmp_path, capsys, *flags, **new):
+    args = [make(tmp_path / "a.xlsx"), make(tmp_path / "b.xlsx", **new)]
+    code = main([*args, "--format", "json", *flags])
+    return code, {(c["level"], c["code"]) for c in json.loads(capsys.readouterr().out)}
+
+
+def test_identical(tmp_path, capsys):
+    assert run(tmp_path, capsys) == (0, set())
+
+
+@pytest.mark.parametrize(("survey", "expected"), [
+    (SURVEY[1:], "field-removed"),
+    ([("text", "child_name", "Child name", ""), *SURVEY[1:]], "field-renamed"),
+    ([("begin group", "g", "G", ""), SURVEY[0], ("end group", "", "", ""), *SURVEY[1:]], "field-moved"),
+    ([SURVEY[0], ("date", "age", "Age", "yes"), SURVEY[2]], "type-changed"),
+])
+def test_breaking_survey_changes(tmp_path, capsys, survey, expected):
+    code, found = run(tmp_path, capsys, survey=survey, version="2")
+    assert code == 1 and ("breaking", expected) in found
+
+
+def test_choices(tmp_path, capsys):
+    code, found = run(tmp_path, capsys, choices=[("yn", "yes", "Yes"), ("yn", "dk", "?")], version="2")
+    assert code == 1
+    assert found == {("breaking", "choice-removed"), ("safe", "choice-added")}
+
+
+def test_safe_addition_and_thresholds(tmp_path, capsys):
+    survey = [*SURVEY, ("text", "note", "Note", "")]
+    assert run(tmp_path, capsys, survey=survey, version="2")[0] == 0
+    required = [*SURVEY, ("text", "note", "Note", "yes")]
+    assert run(tmp_path, capsys, "--fail-on", "review", survey=required, version="2")[0] == 1
+    assert run(tmp_path, capsys, "--fail-on", "never", survey=SURVEY[1:])[0] == 0
+
+
+def test_version_and_form_id(tmp_path, capsys):
+    _, found = run(tmp_path, capsys, form_id="other")
+    assert {("breaking", "form-id-changed"), ("breaking", "version-unchanged")} <= found
+
+
+@pytest.mark.parametrize("survey", [
+    [("begin group", "g", "G", "")],
+    [("end repeat", "", "", "")],
+    [("text", "a", "A", ""), ("text", "a", "A", "")],
+    [("text", "", "A", "")],
+])
+def test_invalid_forms(tmp_path, survey):
+    with pytest.raises(FormError):
+        load(make(tmp_path / "bad.xlsx", survey=survey))
+
+
+def test_unreadable_file_exits_2(tmp_path):
+    bad = tmp_path / "bad.xlsx"
+    bad.write_text("not a workbook")
+    assert main([str(bad), str(bad)]) == 2
+    assert main(["missing.xlsx", "missing.xlsx"]) == 2
+
+
+def test_markdown_escapes(tmp_path, capsys):
+    a = make(tmp_path / "a.xlsx")
+    b = make(tmp_path / "b.xlsx", choices=[*CHOICES, ("yn", "<b>|x", "x")], version="2")
+    main([a, b, "--format", "markdown"])
+    out = capsys.readouterr().out
+    assert "&lt;b&gt;\\|x" in out
+
+
+def test_blank_version_unchanged_is_flagged(tmp_path, capsys):
+    a = make(tmp_path / "a.xlsx", version="")
+    b = make(tmp_path / "b.xlsx", survey=SURVEY[1:], version="")
+    main([a, b])
+    assert "form changed but version" in capsys.readouterr().out

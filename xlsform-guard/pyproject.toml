@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "xlsform-guard"
+version = "0.1.0"
+description = "Catch XLSForm changes that would break data already collected"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Ibrahim Atta" }]
+dependencies = ["openpyxl>=3.1", "defusedxml>=0.7"]
+keywords = ["xlsform", "odk", "kobotoolbox", "data-quality"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[project.scripts]
+xlsform-guard = "xlsform_guard.cli:main"
+
+[tool.ruff]
+line-length = 110
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S101"]
