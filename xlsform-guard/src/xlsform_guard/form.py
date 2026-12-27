@@ -95,9 +95,10 @@ def _external_columns(parameters):
     for item in parameters.split(","):
         key, separator, value = item.strip().partition("=")
         key, value = key.strip().lower(), value.strip()
-        if not separator or key not in columns or not value:
-            return columns, f"unsupported or malformed external-choice parameter '{item.strip()}'"
-        columns[key] = value
+        if not separator or not key or not value:
+            return columns, f"malformed external-choice parameter '{item.strip()}'"
+        if key in columns:
+            columns[key] = value
     if columns["value"] == columns["label"]:
         return columns, "value and label parameters refer to the same CSV column"
     return columns, ""
@@ -163,8 +164,11 @@ def _load_external_choices(workbook_path, filename, parameters):
                 if not any(value for value in record.values()):
                     continue
                 value = record.get(columns["value"], "")
-                if not value:
+                label = record.get(columns["label"], "")
+                if not value or not value.strip():
                     raise ValueError(f"CSV row {number} has an empty '{columns['value']}' value")
+                if not label or not label.strip():
+                    raise ValueError(f"CSV row {number} has an empty '{columns['label']}' label")
                 if value in records:
                     raise ValueError(f"CSV contains duplicate choice value '{value}'")
                 records[value] = record
