@@ -415,3 +415,18 @@ def test_external_csv_short_row_is_invalid(tmp_path):
     external = load(path).questions["region"].external_choices
     assert external.status == "invalid"
     assert "fewer values than the header" in external.reason
+
+
+
+def test_external_select_without_filename_is_invalid(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(
+        tmp_path / "form.xlsx",
+        csv_name="",
+        csv_text=None,
+    )
+    external = load(path).questions["region"].external_choices
+    assert external is not None
+    assert external.status == "invalid"
+    assert "must be a filename" in external.reason
