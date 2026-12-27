@@ -205,7 +205,7 @@ def test_same_choice_list_still_detects_choice_changes(tmp_path, capsys):
     assert any(change["code"] == "choice-added" for change in changes)
 
 
-def make_external(path, csv_name="choices.csv", parameters="", csv_text=None, question_type="select_one_from_file"):
+def make_external(path, csv_name="choices.csv", parameters="", csv_text=None, question_type="select_one_from_file", version="1"):
     from pathlib import Path
 
     path = Path(path)
@@ -215,7 +215,7 @@ def make_external(path, csv_name="choices.csv", parameters="", csv_text=None, qu
         (f"{question_type} {csv_name}", "region", "Region", ""),
     ]
     metadata = {"region": {"parameters": parameters}}
-    make(path, survey=survey, metadata=metadata, version="1")
+    make(path, survey=survey, metadata=metadata, version=version)
     if csv_text is not None:
         (path.parent / csv_name).write_text(csv_text, encoding="utf-8")
     return str(path)
@@ -241,7 +241,7 @@ def test_external_csv_choices_are_loaded_and_compared(tmp_path, capsys):
 
 def test_external_csv_missing_file_is_review(tmp_path, capsys):
     old = make_external(tmp_path / "old" / "form.xlsx", csv_text="name,label\na,A\n")
-    new = make_external(tmp_path / "new" / "form.xlsx", csv_text=None)
+    new = make_external(tmp_path / "new" / "form.xlsx", csv_text=None, version="2")
     code = main([old, new, "--format", "json"])
     changes = json.loads(capsys.readouterr().out)
     assert code == 0
@@ -256,6 +256,7 @@ def test_external_csv_invalid_duplicate_values_are_review(tmp_path, capsys):
     new = make_external(
         tmp_path / "new" / "form.xlsx",
         csv_text="name,label\na,A\n",
+        version="2",
     )
     code = main([old, new, "--format", "json"])
     changes = json.loads(capsys.readouterr().out)
@@ -282,7 +283,7 @@ def test_external_csv_custom_value_label_columns_and_parameters(tmp_path, capsys
 
 def test_external_csv_path_traversal_is_review(tmp_path, capsys):
     old = make_external(tmp_path / "old" / "form.xlsx", csv_name="../outside.csv")
-    new = make_external(tmp_path / "new" / "form.xlsx", csv_name="../outside.csv")
+    new = make_external(tmp_path / "new" / "form.xlsx", csv_name="../outside.csv", version="2")
     code = main([old, new, "--format", "json"])
     changes = json.loads(capsys.readouterr().out)
     assert code == 0
@@ -291,7 +292,7 @@ def test_external_csv_path_traversal_is_review(tmp_path, capsys):
 
 def test_external_csv_label_changes_are_review_not_breaking(tmp_path, capsys):
     old = make_external(tmp_path / "old" / "form.xlsx", csv_text="name,label\na,Alpha\n")
-    new = make_external(tmp_path / "new" / "form.xlsx", csv_text="name,label\na,Changed Alpha\n")
+    new = make_external(tmp_path / "new" / "form.xlsx", csv_text="name,label\na,Changed Alpha\n", version="2")
     code = main([old, new, "--format", "json"])
     changes = json.loads(capsys.readouterr().out)
     assert code == 0
@@ -364,6 +365,7 @@ def test_external_csv_extra_column_change_is_review(tmp_path, capsys):
     new = make_external(
         tmp_path / "new" / "form.xlsx",
         csv_text="name,label,region\na,Alpha,south\n",
+        version="2",
     )
     code = main([old, new, "--format", "json"])
     changes = json.loads(capsys.readouterr().out)
