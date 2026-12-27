@@ -1,6 +1,7 @@
 """Read the parts of an XLSForm that affect collected data."""
 import csv
 import re
+import unicodedata
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -160,9 +161,11 @@ def _load_external_choices(workbook_path, filename, parameters):
             headers = reader.fieldnames or []
             if not headers or any(not header or not header.strip() for header in headers):
                 raise ValueError("CSV file has an empty or missing header")
-            normalized = [header.strip() for header in headers]
+            normalized = [unicodedata.normalize("NFC", header.strip()) for header in headers]
             if len(normalized) != len(set(normalized)):
                 raise ValueError("CSV file contains duplicate column names")
+            columns["value"] = unicodedata.normalize("NFC", columns["value"].strip())
+            columns["label"] = unicodedata.normalize("NFC", columns["label"].strip())
             if columns["value"] not in normalized or columns["label"] not in normalized:
                 raise ValueError(
                     f"CSV file must contain '{columns['value']}' and '{columns['label']}' columns"
@@ -175,8 +178,10 @@ def _load_external_choices(workbook_path, filename, parameters):
                 if None in row:
                     raise ValueError(f"CSV row {number} has more values than the header")
                 record = {
-                    (key.strip() if key else ""): (value if value is not None else "")
-                    for key, value in row.items()
+                    unicodedata.normalize("NFC", key.strip()): (
+                        unicodedata.normalize("NFC", value) if value is not None else ""
+                    )
+                    for key, value in row.items() if key is not None
                 }
                 if not any(value for value in record.values()):
                     continue
