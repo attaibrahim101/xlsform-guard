@@ -129,6 +129,11 @@ def test_data_relevant_metadata_changes_are_reviewed(tmp_path, capsys, column, o
 def test_unchanged_metadata_does_not_create_change(tmp_path, capsys):
     metadata = {"seen": {"choice_filter": "region = 'north'", "appearance": "minimal",
                          "repeat_count": "3"}}
-    code, found = run(tmp_path, capsys, metadata=metadata)
+    args = [
+        make(tmp_path / "a.xlsx", metadata=metadata),
+        make(tmp_path / "b.xlsx", metadata=metadata),
+    ]
+    code = main([*args, "--format", "json"])
+    found = {(c["level"], c["code"]) for c in json.loads(capsys.readouterr().out)}
     assert code == 0
     assert found == set()
