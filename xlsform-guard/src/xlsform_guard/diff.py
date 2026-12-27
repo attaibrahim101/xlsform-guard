@@ -62,6 +62,10 @@ def compare(old, new):
         for key, value in before.logic.items():
             if value != after.logic[key]:
                 add("review", "logic-changed", path, f"'{key}' changed")
+        for key, value in before.metadata.items():
+            if value != after.metadata[key]:
+                add("review", f"{key.replace('_', '-')}-changed", path,
+                    f"'{key}' changed from '{value}' to '{after.metadata[key]}'")
         if before.labels != after.labels:
             add("safe", "label-changed", path, "label changed; check the meaning is the same")
 
