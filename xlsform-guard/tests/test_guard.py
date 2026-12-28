@@ -518,8 +518,8 @@ def test_external_csv_media_directory_symlink_cannot_escape(tmp_path):
 @pytest.mark.parametrize(
     ("csv_text", "reason"),
     [
-        ("name,label\\na,A,extra\\n", "more values than the header"),
-        ('name,label\\na,"unterminated\\n', "unexpected end of data"),
+        ("name,label\na,A,extra\n", "more values than the header"),
+        ('name,label\na,"unterminated\n', "unexpected end of data"),
     ],
 )
 def test_external_csv_malformed_rows_are_invalid(tmp_path, csv_text, reason):
@@ -537,7 +537,7 @@ def test_external_csv_row_limit_is_enforced(tmp_path, monkeypatch):
     monkeypatch.setattr(form_module, "MAX_EXTERNAL_ROWS", 1)
     path = make_external(
         tmp_path / "form.xlsx",
-        csv_text="name,label\\na,A\\nb,B\\n",
+        csv_text="name,label\na,A\nb,B\n",
     )
     external = form_module.load(path).questions["region"].external_choices
     assert external.status == "invalid"
@@ -547,21 +547,19 @@ def test_external_csv_row_limit_is_enforced(tmp_path, monkeypatch):
 def test_external_csv_byte_limit_is_enforced(tmp_path, monkeypatch):
     from xlsform_guard import form as form_module
 
-    monkeypatch.setattr(form_module, "MAX_EXTERNAL_BYTES", 16)
-    path = make_external(
-        tmp_path / "form.xlsx",
-        csv_text="name,label\\na,A\\n",
-    )
+    monkeypatch.setattr(form_module, "MAX_EXTERNAL_BYTES", 1024 * 1024)
+    csv_text = "name,label\nx," + "A" * (1024 * 1024 + 1) + "\n"
+    path = make_external(tmp_path / "form.xlsx", csv_text=csv_text)
     external = form_module.load(path).questions["region"].external_choices
     assert external.status == "invalid"
-    assert "larger than 0 MB" in external.reason
+    assert "larger than 1 MB" in external.reason
 
 
 @pytest.mark.parametrize(
     "csv_text",
     [
-        "name,label\\n,No value\\n",
-        "name,label\\nno-label,\\n",
+        "name,label\n,No value\n",
+        "name,label\nno-label,\n",
     ],
 )
 def test_external_csv_empty_required_choice_fields_are_invalid(tmp_path, csv_text):
@@ -578,7 +576,7 @@ def test_external_csv_unicode_equivalent_choice_values_are_duplicates(tmp_path):
 
     path = make_external(
         tmp_path / "form.xlsx",
-        csv_text="name,label\\ncafé,Cafe\\ncafe\\u0301,Another cafe\\n",
+        csv_text="name,label\ncafé,Cafe\ncafe\u0301,Another cafe\n",
     )
     external = load(path).questions["region"].external_choices
     assert external.status == "invalid"
@@ -591,7 +589,7 @@ def test_external_csv_multiple_select_rejects_whitespace_in_choice_values(tmp_pa
     path = make_external(
         tmp_path / "form.xlsx",
         question_type="select_multiple_from_file",
-        csv_text="name,label\\nnot valid,Not valid\\n",
+        csv_text="name,label\nnot valid,Not valid\n",
     )
     external = load(path).questions["region"].external_choices
     assert external.status == "invalid"
