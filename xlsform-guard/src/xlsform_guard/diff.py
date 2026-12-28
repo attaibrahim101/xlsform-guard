@@ -1,4 +1,4 @@
-""""Classify the differences between two forms by their effect on data."""
+"""Classify the differences between two forms by their effect on data."""
 from dataclasses import dataclass
 
 LEVELS = ("safe", "review", "breaking")
