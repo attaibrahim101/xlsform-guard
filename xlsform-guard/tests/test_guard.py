@@ -169,3 +169,37 @@ def test_entity_save_to_mapping_change_is_reviewed(tmp_path, capsys):
     assert code == 0
     assert any(change["level"] == "review" and change["code"] == "save-to-changed"
                for change in changes)
+
+
+def test_switching_choice_list_does_not_compare_unrelated_values(tmp_path, capsys):
+    survey = [*SURVEY[:2], ("select one yn_alt", "seen", "Seen?", "")]
+    choices = [
+        ("yn", "yes", "Yes"),
+        ("yn", "no", "No"),
+        ("yn_alt", "agree", "Agree"),
+        ("yn_alt", "disagree", "Disagree"),
+    ]
+    args = [
+        make(tmp_path / "a.xlsx", choices=choices),
+        make(tmp_path / "b.xlsx", survey=survey, choices=choices, version="2"),
+    ]
+    code = main([*args, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    codes = {change["code"] for change in changes}
+    assert code == 0
+    assert "choice-list-changed" in codes
+    assert "choice-removed" not in codes
+    assert "choice-added" not in codes
+
+
+def test_same_choice_list_still_detects_choice_changes(tmp_path, capsys):
+    choices = [("yn", "yes", "Yes"), ("yn", "agree", "Agree")]
+    args = [
+        make(tmp_path / "a.xlsx"),
+        make(tmp_path / "b.xlsx", choices=choices, version="2"),
+    ]
+    code = main([*args, "--format", "json"])
+    changes = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert any(change["code"] == "choice-removed" for change in changes)
+    assert any(change["code"] == "choice-added" for change in changes)
