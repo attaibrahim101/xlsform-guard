@@ -9,12 +9,13 @@
 - Compare external choice CSV datasets for `select_one_from_file` and `select_multiple_from_file`, with conservative change classifications and explicit handling of unsupported or invalid sources.
 - Validate CSV references and resolved paths, including regression coverage for directory traversal and symlink escapes.
 - Cover malformed CSV row widths and quoting, external CSV byte and row limits, empty required choice fields, Unicode-normalized duplicate values, and whitespace restrictions for `select_multiple_from_file`.
+- Document the checked subset of ODK and KoboToolbox external-choice behaviour, distinguish platform documentation from tool-specific safety rules, and identify unsupported XML/GeoJSON formats.
 
 ## Next
 
 1. Complete adversarial coverage for XLSX ZIP resource limits, CSV encoding/BOM edge cases, and unusual but valid CSV headers.
-2. Verify each compatibility rule against current ODK Central and KoboToolbox documentation.
-3. Add realistic synthetic ODK and KoboToolbox examples.
+2. Verify remaining compatibility rules against current ODK Central and KoboToolbox documentation, including platform-specific edge cases.
+3. Add realistic synthetic ODK and KoboToolbox examples and exercise them against supported converters where feasible.
 4. Package as a GitHub Action.
 5. Publish to PyPI only after compatibility and security review.
 6. Add user-facing examples and a documented support policy.
