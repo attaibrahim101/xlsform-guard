@@ -1,0 +1,63 @@
+name: Bug report
+description: Report a reproducible problem with xlsform-guard.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not upload real XLSForms, respondent data, submissions, credentials, or other sensitive information. Use a synthetic or anonymised example.
+  - type: input
+    id: version
+    attributes:
+      label: xlsform-guard version
+      description: Include the installed version or the commit SHA.
+      placeholder: "0.1.0 or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "3.12"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and synthetic input
+      description: Provide the command and a minimal synthetic example that reproduces the issue.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant error output
+      description: Remove personal information and local file paths before sharing.
+      render: text
+    validations:
+      required: false
