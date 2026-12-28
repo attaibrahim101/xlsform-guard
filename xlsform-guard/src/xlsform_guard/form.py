@@ -24,6 +24,7 @@ class Question:
     list_name: str = ""
     labels: dict = field(default_factory=dict)
     logic: dict = field(default_factory=dict)
+    metadata: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -115,6 +116,7 @@ def _build(book, filename):
             path=key, name=name, type=kind, list_name=list_name,
             labels={k: v for k, v in row.items() if k.startswith("label") and v},
             logic={k: row.get(k, "") for k in ("relevant", "constraint", "calculation", "required")},
+            metadata={k: row.get(k, "") for k in ("choice_filter", "appearance", "repeat_count", "save_to")},
         )
         if kind in ("begin_group", "begin_repeat"):
             stack.append((name, kind))

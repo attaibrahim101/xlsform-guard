@@ -31,14 +31,13 @@ Exit codes: `0` pass, `1` changes at or above `--fail-on`, `2` a file could not 
 | Level | Changes |
 |---|---|
 | breaking | field removed, renamed or moved; type changed; choice removed; `form_id` changed; form changed with the same version |
-| review | type changed to `text`; new required field; `relevant`, `constraint`, `calculation` or `required` edited; choice relabelled |
+| review | type changed to `text`; new required field; `relevant`, `constraint`, `calculation` or `required` edited; choice relabelled; `choice_filter`, `appearance`, `repeat_count` or Entity `save_to` mapping changed |
 | safe | field or choice added; question label changed |
 
 ## Limits
 
 - `.xlsx` only, not `.xls`.
-- Choices held in external CSV/XML files are not compared.
-- Entity (`save_to`) columns, `choice_filter`, `appearance` and `repeat_count` are not compared.
+- External choice CSV/XML files are not compared. Changes to `choice_filter`, `appearance`, `repeat_count` and Entity `save_to` mappings are flagged for review, not automatically classified as safe or breaking.
 - Rename detection is a guess based on matching label and type.
 - It does not validate XLSForm syntax. Use pyxform for that.
 - The rules follow ODK behaviour. Check other platforms, such as KoboToolbox, before relying on them.
