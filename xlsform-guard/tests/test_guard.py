@@ -594,3 +594,46 @@ def test_external_csv_multiple_select_rejects_whitespace_in_choice_values(tmp_pa
     external = load(path).questions["region"].external_choices
     assert external.status == "invalid"
     assert "contains whitespace" in external.reason
+
+
+def test_xlsx_unpacked_size_limit_is_enforced(tmp_path, monkeypatch):
+    from xlsform_guard import form as form_module
+
+    monkeypatch.setattr(form_module, "MAX_UNPACKED", 1)
+    path = make(tmp_path / "oversized.xlsx")
+    with pytest.raises(FormError, match="unpacked content is too large"):
+        form_module.load(path)
+
+
+def test_external_csv_utf8_bom_and_whitespace_headers_are_supported(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(
+        tmp_path / "form.xlsx",
+        csv_text="\ufeff name , label \nnorth,North\n",
+    )
+    external = load(path).questions["region"].external_choices
+    assert external.status == "ok"
+    assert external.rows["north"]["label"] == "North"
+
+
+def test_external_csv_quoted_commas_and_embedded_newlines_are_preserved(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(
+        tmp_path / "form.xlsx",
+        csv_text='name,label\nnorth,"Northern, region"\nsouth,"Southern\nregion"\n',
+    )
+    external = load(path).questions["region"].external_choices
+    assert external.status == "ok"
+    assert external.rows["north"]["label"] == "Northern, region"
+    assert external.rows["south"]["label"] == "Southern\nregion"
+
+
+def test_external_csv_invalid_utf8_is_reported(tmp_path):
+    from xlsform_guard.form import load
+
+    path = make_external(tmp_path / "form.xlsx", csv_text="name,label\nx,X\n")
+    (tmp_path / "choices.csv").write_bytes(b"name,label\nx,\xff\n")
+    external = load(path).questions["region"].external_choices
+    assert external.status == "invalid"
