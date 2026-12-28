@@ -45,7 +45,7 @@ Exit codes: `0` pass, `1` changes at or above `--fail-on`, `2` a file could not 
 - External CSV references are restricted to filenames in the workbook directory or its `media/` directory. Resolved paths are checked to prevent directory and symlink escapes.
 - Rename detection is a guess based on matching label and type.
 - It does not validate XLSForm syntax. Use pyxform for that.
-- The rules follow ODK behaviour. Check other platforms, such as KoboToolbox, before relying on them.
+- See [COMPATIBILITY.md](COMPATIBILITY.md) for the documented ODK and KoboToolbox checks, known limitations, and unsupported formats.
 
 A clean report does not prove a change is safe. Test the new version in a draft.
 
